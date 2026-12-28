@@ -9,34 +9,38 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../hooks/useLanguage";
+import LanguageSwitcher from "../LanguageSwitcher";
 
 const links = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/routes", label: "Routes", icon: Route },
-  { to: "/buses", label: "Buses", icon: Bus },
-  { to: "/schedules", label: "Schedules", icon: Calendar },
-  { to: "/bookings", label: "Bookings", icon: Ticket },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { to: "/routes", labelKey: "nav.routes", icon: Route },
+  { to: "/buses", labelKey: "nav.buses", icon: Bus },
+  { to: "/schedules", labelKey: "nav.schedules", icon: Calendar },
+  { to: "/bookings", labelKey: "nav.bookings", icon: Ticket },
+  { to: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
 export default function Sidebar() {
   const { profile, tenant, signOut } = useAuth();
+  const { t, getRoleLabel } = useLanguage();
 
   // Fallback to default blue if tenant isn't loaded yet
   const primaryColor = tenant?.primary_color || "#2563eb";
-  const secondaryColor = tenant?.secondary_color || "#1e40af";
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 h-screen flex flex-col">
+    <div className="w-64 bg-white border-e border-gray-200 h-screen flex flex-col">
       {/* Logo / Brand Area */}
       <div
         className="p-5 border-b border-gray-200"
         style={{ backgroundColor: `${primaryColor}10` }} // Light tint of primary color
       >
         <h1 className="text-xl font-bold" style={{ color: primaryColor }}>
-          {tenant?.name || "Bus SaaS"}
+          {tenant?.name || t("nav.defaultBrand")}
         </h1>
-        <p className="text-xs text-gray-500 mt-1">Operator Dashboard</p>
+        <p className="text-xs text-gray-500 mt-1">
+          {t("nav.operatorDashboard")}
+        </p>
       </div>
 
       {/* Navigation Links */}
@@ -58,25 +62,26 @@ export default function Sidebar() {
             }
           >
             <link.icon size={18} />
-            {link.label}
+            {t(link.labelKey)}
           </NavLink>
         ))}
       </nav>
 
       {/* User Section at Bottom */}
       <div className="p-4 border-t border-gray-200">
+        <LanguageSwitcher variant="sidebar" />
         <p className="text-sm font-medium text-gray-800 truncate">
-          {profile?.full_name || "User"}
+          {profile?.full_name || t("nav.defaultUser")}
         </p>
-        <p className="text-xs text-gray-400 mb-2 capitalize">
-          {profile?.role || "admin"}
+        <p className="text-xs text-gray-400 mb-2">
+          {getRoleLabel(profile?.role || "admin")}
         </p>
         <button
           onClick={signOut}
           className="flex items-center gap-2 text-sm text-red-500 hover:text-red-700 transition"
         >
-          <LogOut size={16} />
-          Sign Out
+          <LogOut size={16} className="rtl:rotate-180" />
+          {t("nav.signOut")}
         </button>
       </div>
     </div>

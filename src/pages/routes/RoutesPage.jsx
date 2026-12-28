@@ -10,6 +10,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../hooks/useLanguage";
 import { useSupabaseQuery } from "../../hooks/useSupabaseQuery";
 import { useSupabaseMutate } from "../../hooks/useSupabaseMutate";
 import AddRouteModal from "./components/AddRouteModal";
@@ -18,6 +19,7 @@ import PickupPointsManager from "./components/PickupPointsManager";
 
 export default function RoutesPage() {
   const { tenantId, tenant } = useAuth();
+  const { t, routeArrow, formatDuration } = useLanguage();
   const primaryColor = tenant?.primary_color || "#2563eb";
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -51,12 +53,6 @@ export default function RoutesPage() {
     queryKeysToInvalidate: [["routes", tenantId]],
   });
 
-  function formatDuration(minutes) {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return `${h}h ${m}m`;
-  }
-
   const toggleExpand = (routeId) => {
     setExpandedRouteId((prev) => (prev === routeId ? null : routeId));
   };
@@ -66,8 +62,10 @@ export default function RoutesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">Routes</h2>
-          <p className="text-gray-500 text-sm mt-1">Manage your bus routes</p>
+          <h2 className="text-2xl font-bold text-gray-800">
+            {t("routes.title")}
+          </h2>
+          <p className="text-gray-500 text-sm mt-1">{t("routes.subtitle")}</p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
@@ -75,15 +73,19 @@ export default function RoutesPage() {
           className="flex items-center gap-2 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition"
         >
           <Plus size={16} />
-          Add Route
+          {t("routes.addRoute")}
         </button>
       </div>
 
       {/* Routes List */}
       {isLoading ? (
-        <div className="text-center py-12 text-gray-400">Loading...</div>
+        <div className="text-center py-12 text-gray-400">
+          {t("routes.loading")}
+        </div>
       ) : routes.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">No routes yet</div>
+        <div className="text-center py-12 text-gray-400">
+          {t("routes.empty")}
+        </div>
       ) : (
         <div className="grid gap-4">
           {routes.map((route) => {
@@ -101,12 +103,12 @@ export default function RoutesPage() {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-800">
-                        {route.from_city} → {route.to_city}
+                        {route.from_city} {routeArrow} {route.to_city}
                       </p>
                       <div className="flex items-center gap-3 mt-1">
                         <span className="text-xs text-gray-400 flex items-center gap-1">
                           <MapPin size={12} />
-                          {route.distance_km} km
+                          {t("routes.distanceKm", { km: route.distance_km })}
                         </span>
                         <span className="text-xs text-gray-400 flex items-center gap-1">
                           <Clock size={12} />
@@ -124,7 +126,9 @@ export default function RoutesPage() {
                           : "bg-gray-100 text-gray-400"
                       }`}
                     >
-                      {route.is_active ? "Active" : "Inactive"}
+                      {route.is_active
+                        ? t("common.active")
+                        : t("common.inactive")}
                     </span>
 
                     {/* Pickup points toggle */}
@@ -137,7 +141,7 @@ export default function RoutesPage() {
                       }`}
                     >
                       <MapPin size={12} />
-                      Pickup Points
+                      {t("routes.pickupPoints")}
                       <ChevronDown
                         size={12}
                         className={`transition-transform duration-200 ${
@@ -148,6 +152,8 @@ export default function RoutesPage() {
 
                     <button
                       onClick={() => setEditingRoute(route)}
+                      aria-label={t("routes.editRouteAria")}
+                      title={t("routes.editRouteAria")}
                       className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-blue-50 hover:text-blue-500 transition"
                     >
                       <Pencil size={16} />
@@ -155,6 +161,8 @@ export default function RoutesPage() {
 
                     <button
                       onClick={() => deleteRoute({ id: route.id })}
+                      aria-label={t("routes.deleteRouteAria")}
+                      title={t("routes.deleteRouteAria")}
                       className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 transition"
                     >
                       <Trash2 size={16} />

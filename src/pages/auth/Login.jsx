@@ -1,18 +1,21 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom"; // <-- ADD THIS
+import { useNavigate } from "react-router-dom";
 import supabase from "../../lib/supabase";
-import { useAuth } from "../../context/AuthContext"; // <-- ADD THIS
+import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../hooks/useLanguage";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { user } = useAuth(); // <-- ADD THIS
+  const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // <-- ADD THIS BLOCK: Redirect if already logged in
+  // Redirect if already logged in
   useEffect(() => {
     if (user) {
       navigate("/", { replace: true });
@@ -37,11 +40,17 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="relative min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="absolute top-4 end-4">
+        <LanguageSwitcher variant="compact" />
+      </div>
+
       <div className="w-full max-w-sm p-8 bg-white rounded-2xl shadow-lg border border-gray-200">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Bus Dashboard</h1>
-          <p className="text-gray-500 text-sm mt-1">Sign in to your account</p>
+          <h1 className="text-2xl font-bold text-gray-800">
+            {t("auth.title")}
+          </h1>
+          <p className="text-gray-500 text-sm mt-1">{t("auth.subtitle")}</p>
         </div>
 
         {error && (
@@ -53,27 +62,29 @@ export default function Login() {
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email
+              {t("auth.email")}
             </label>
             <input
               type="email"
+              dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="karim@gmail.com"
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-400"
+              placeholder={t("auth.emailPlaceholder")}
+              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-start outline-none focus:border-blue-400"
               required
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Password
+              {t("auth.password")}
             </label>
             <input
               type="password"
+              dir="ltr"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-400"
+              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-start outline-none focus:border-blue-400"
               required
             />
           </div>
@@ -82,7 +93,7 @@ export default function Login() {
             disabled={loading}
             className="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? t("auth.signingIn") : t("auth.signIn")}
           </button>
         </form>
       </div>

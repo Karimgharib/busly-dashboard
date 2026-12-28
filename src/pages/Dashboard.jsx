@@ -1,9 +1,11 @@
 import { Route, Bus, Calendar, Ticket } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../hooks/useLanguage";
 import { useSupabaseQuery } from "../hooks/useSupabaseQuery";
 
 export default function Dashboard() {
   const { profile, tenantId } = useAuth();
+  const { t, formatDate, formatCurrency, formatNumber } = useLanguage();
 
   // Fetch counts for this tenant only
   const { data: routes = [] } = useSupabaseQuery({
@@ -36,26 +38,28 @@ export default function Dashboard() {
 
   const stats = [
     {
-      title: "Total Routes",
-      value: routes.length,
+      title: t("dashboard.totalRoutes"),
+      value: formatNumber(routes.length),
       icon: Route,
       color: "bg-blue-50 text-blue-600",
     },
     {
-      title: "Total Buses",
-      value: buses.length,
+      title: t("dashboard.totalBuses"),
+      value: formatNumber(buses.length),
       icon: Bus,
       color: "bg-green-50 text-green-600",
     },
     {
-      title: "Active Schedules",
-      value: schedules.filter((s) => s.status === "scheduled").length,
+      title: t("dashboard.activeSchedules"),
+      value: formatNumber(
+        schedules.filter((s) => s.status === "scheduled").length,
+      ),
       icon: Calendar,
       color: "bg-purple-50 text-purple-600",
     },
     {
-      title: "Total Bookings",
-      value: bookings.length,
+      title: t("dashboard.totalBookings"),
+      value: formatNumber(bookings.length),
       icon: Ticket,
       color: "bg-amber-50 text-amber-600",
     },
@@ -65,10 +69,12 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-gray-800">
-          Welcome back, {profile?.full_name || "Operator"} 👋
+          {t("dashboard.welcome", {
+            name: profile?.full_name || t("dashboard.defaultOperator"),
+          })}
         </h2>
         <p className="text-gray-500 text-sm mt-1">
-          Here's what's happening with your bus operations today.
+          {t("dashboard.subtitle")}
         </p>
       </div>
 
@@ -94,9 +100,13 @@ export default function Dashboard() {
 
       {/* Recent Bookings placeholder */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h3 className="font-semibold text-gray-800 mb-3">Recent Bookings</h3>
+        <h3 className="font-semibold text-gray-800 mb-3">
+          {t("dashboard.recentBookings")}
+        </h3>
         {bookings.length === 0 ? (
-          <p className="text-gray-400 text-sm">No bookings yet.</p>
+          <p className="text-gray-400 text-sm">
+            {t("dashboard.noBookingsYet")}
+          </p>
         ) : (
           <div className="space-y-2">
             {bookings.slice(0, 5).map((booking) => (
@@ -106,14 +116,16 @@ export default function Dashboard() {
               >
                 <div>
                   <p className="text-sm font-medium text-gray-800">
-                    Seat {booking.seat_number}
+                    {t("dashboard.seatNumber", {
+                      number: booking.seat_number,
+                    })}
                   </p>
                   <p className="text-xs text-gray-400">
-                    {new Date(booking.created_at).toLocaleDateString()}
+                    {formatDate(booking.created_at)}
                   </p>
                 </div>
                 <span className="text-sm font-semibold text-gray-800">
-                  EGP {booking.total_price}
+                  {formatCurrency(booking.total_price)}
                 </span>
               </div>
             ))}

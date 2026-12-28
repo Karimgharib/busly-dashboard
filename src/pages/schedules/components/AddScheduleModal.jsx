@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useSupabaseQuery } from "../../../hooks/useSupabaseQuery";
 import { useAuth } from "../../../context/AuthContext";
+import { useLanguage } from "../../../hooks/useLanguage";
 import { Plus, Trash2, Zap, Calendar, Clock, ChevronRight } from "lucide-react";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -10,16 +11,6 @@ import { Plus, Trash2, Zap, Calendar, Clock, ChevronRight } from "lucide-react";
 function timeToMinutes(t) {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
-}
-
-/** Add minutes to a "HH:mm" string, returns new "HH:mm" (wraps past midnight) */
-function addMinutesToTime(t, mins) {
-  const total = (timeToMinutes(t) + mins) % (24 * 60);
-  const h = Math.floor(total / 60)
-    .toString()
-    .padStart(2, "0");
-  const m = (total % 60).toString().padStart(2, "0");
-  return `${h}:${m}`;
 }
 
 /** Build a datetime-local string using today's date + a "HH:mm" time */
@@ -31,14 +22,6 @@ function buildDatetime(timeStr) {
   return `${yyyy}-${mm}-${dd}T${timeStr}`;
 }
 
-/** Format "HH:mm" → "8:00 AM" style */
-function formatDisplayTime(t) {
-  const [h, m] = t.split(":").map(Number);
-  const ampm = h >= 12 ? "PM" : "AM";
-  const hour = h % 12 || 12;
-  return `${hour}:${String(m).padStart(2, "0")} ${ampm}`;
-}
-
 // ── Shared field styles ───────────────────────────────────────────────────────
 const input =
   "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50 transition";
@@ -48,6 +31,7 @@ const label =
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
   const { tenantId } = useAuth();
+  const { t, routeArrow, formatHHMM, getScheduleStatusLabel } = useLanguage();
   const [tab, setTab] = useState("single"); // "single" | "bulk"
 
   // ── Shared dropdowns ──────────────────────────────────────────────────────
@@ -190,14 +174,16 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
       <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="p-5 border-b border-gray-100">
-          <h3 className="text-base font-bold text-gray-800">Add Schedule</h3>
+          <h3 className="text-base font-bold text-gray-800">
+            {t("schedules.addModalTitle")}
+          </h3>
 
           {/* Tab toggle */}
           <div className="flex gap-1 mt-3 p-1 bg-gray-100 rounded-xl w-fit">
             {[
-              { id: "single", icon: Calendar, label: "Single Trip" },
-              { id: "bulk", icon: Zap, label: "Bulk Generate" },
-            ].map(({ id, icon: Icon, label: lbl }) => (
+              { id: "single", icon: Calendar, label: t("schedules.singleTrip") },
+              { id: "bulk", icon: Zap, label: t("schedules.bulkGenerate") },
+            ].map(({ id, icon: TabIcon, label: lbl }) => (
               <button
                 key={id}
                 type="button"
@@ -208,7 +194,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                     : "text-gray-500 hover:text-gray-700"
                 }`}
               >
-                <Icon size={14} />
+                <TabIcon size={14} />
                 {lbl}
               </button>
             ))}
@@ -225,7 +211,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
               className="space-y-4"
             >
               <div>
-                <label className={label}>Route</label>
+                <label className={label}>{t("schedules.route")}</label>
                 <select
                   value={s.routeId}
                   onChange={(e) =>
@@ -234,16 +220,16 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                   className={input}
                   required
                 >
-                  <option value="">Select a route</option>
+                  <option value="">{t("schedules.selectRoute")}</option>
                   {routes.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.from_city} → {r.to_city}
+                      {r.from_city} {routeArrow} {r.to_city}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={label}>Bus</label>
+                <label className={label}>{t("schedules.bus")}</label>
                 <select
                   value={s.busId}
                   onChange={(e) =>
@@ -252,17 +238,20 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                   className={input}
                   required
                 >
-                  <option value="">Select a bus</option>
+                  <option value="">{t("schedules.selectBus")}</option>
                   {buses.map((bus) => (
                     <option key={bus.id} value={bus.id}>
-                      {bus.name} ({bus.total_seats} seats)
+                      {t("schedules.busSeatsOption", {
+                        name: bus.name,
+                        seats: bus.total_seats,
+                      })}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={label}>Departure</label>
+                  <label className={label}>{t("schedules.departure")}</label>
                   <input
                     type="datetime-local"
                     value={s.departureTime}
@@ -274,7 +263,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                   />
                 </div>
                 <div>
-                  <label className={label}>Arrival</label>
+                  <label className={label}>{t("schedules.arrival")}</label>
                   <input
                     type="datetime-local"
                     value={s.arrivalTime}
@@ -288,10 +277,10 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={label}>Price (EGP)</label>
+                  <label className={label}>{t("schedules.priceEgp")}</label>
                   <input
                     type="number"
-                    placeholder="e.g. 250"
+                    placeholder={t("schedules.pricePlaceholder")}
                     value={s.price}
                     onChange={(e) =>
                       setS((p) => ({ ...p, price: e.target.value }))
@@ -303,7 +292,9 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                   />
                 </div>
                 <div>
-                  <label className={label}>Available Seats</label>
+                  <label className={label}>
+                    {t("schedules.availableSeats")}
+                  </label>
                   <input
                     type="number"
                     value={s.availableSeats}
@@ -317,7 +308,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                 </div>
               </div>
               <div>
-                <label className={label}>Status</label>
+                <label className={label}>{t("schedules.status")}</label>
                 <select
                   value={s.status}
                   onChange={(e) =>
@@ -325,9 +316,15 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                   }
                   className={input}
                 >
-                  <option value="active">Active</option>
-                  <option value="cancelled">Cancelled</option>
-                  <option value="completed">Completed</option>
+                  <option value="active">
+                    {getScheduleStatusLabel("active")}
+                  </option>
+                  <option value="cancelled">
+                    {getScheduleStatusLabel("cancelled")}
+                  </option>
+                  <option value="completed">
+                    {getScheduleStatusLabel("completed")}
+                  </option>
                 </select>
               </div>
             </form>
@@ -342,7 +339,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
             >
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={label}>Route</label>
+                  <label className={label}>{t("schedules.route")}</label>
                   <select
                     value={b.routeId}
                     onChange={(e) =>
@@ -351,22 +348,24 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                     className={input}
                     required
                   >
-                    <option value="">Select route</option>
+                    <option value="">{t("schedules.selectRouteShort")}</option>
                     {routes.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.from_city} → {r.to_city}
+                        {r.from_city} {routeArrow} {r.to_city}
                       </option>
                     ))}
                   </select>
                   {selectedRoute?.duration_minutes && (
                     <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                      <Clock size={11} /> {selectedRoute.duration_minutes} min
-                      trip
+                      <Clock size={11} />{" "}
+                      {t("schedules.tripDurationMin", {
+                        minutes: selectedRoute.duration_minutes,
+                      })}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className={label}>Bus</label>
+                  <label className={label}>{t("schedules.bus")}</label>
                   <select
                     value={b.busId}
                     onChange={(e) =>
@@ -375,10 +374,13 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                     className={input}
                     required
                   >
-                    <option value="">Select bus</option>
+                    <option value="">{t("schedules.selectBusShort")}</option>
                     {buses.map((bus) => (
                       <option key={bus.id} value={bus.id}>
-                        {bus.name} ({bus.total_seats} seats)
+                        {t("schedules.busSeatsOption", {
+                          name: bus.name,
+                          seats: bus.total_seats,
+                        })}
                       </option>
                     ))}
                   </select>
@@ -386,10 +388,10 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
               </div>
 
               <div>
-                <label className={label}>Price (EGP)</label>
+                <label className={label}>{t("schedules.priceEgp")}</label>
                 <input
                   type="number"
-                  placeholder="e.g. 250"
+                  placeholder={t("schedules.pricePlaceholder")}
                   value={b.price}
                   onChange={(e) =>
                     setB((p) => ({ ...p, price: e.target.value }))
@@ -404,11 +406,11 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
               {/* Time config */}
               <div className="p-4 bg-gray-50 rounded-xl space-y-3">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  Schedule Pattern
+                  {t("schedules.schedulePattern")}
                 </p>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className={label}>First Trip</label>
+                    <label className={label}>{t("schedules.firstTrip")}</label>
                     <input
                       type="time"
                       value={b.startTime}
@@ -419,7 +421,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                     />
                   </div>
                   <div>
-                    <label className={label}>Last Trip By</label>
+                    <label className={label}>{t("schedules.lastTripBy")}</label>
                     <input
                       type="time"
                       value={b.endTime}
@@ -430,7 +432,9 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                     />
                   </div>
                   <div>
-                    <label className={label}>Interval (min)</label>
+                    <label className={label}>
+                      {t("schedules.intervalMin")}
+                    </label>
                     <input
                       type="number"
                       value={b.intervalMinutes}
@@ -444,7 +448,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                   </div>
                 </div>
                 <p className="text-xs text-gray-400">
-                  e.g. 90 min interval = every 1.5 hours
+                  {t("schedules.intervalHint")}
                 </p>
               </div>
 
@@ -453,7 +457,9 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                      Preview — {activeTrips.length} trips
+                      {t("schedules.previewTrips", {
+                        count: activeTrips.length,
+                      })}
                     </p>
                     {removedIndexes.size > 0 && (
                       <button
@@ -461,7 +467,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                         onClick={() => setRemovedIndexes(new Set())}
                         className="text-xs text-blue-500 hover:underline"
                       >
-                        Restore all
+                        {t("schedules.restoreAll")}
                       </button>
                     )}
                   </div>
@@ -479,9 +485,12 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                         >
                           <span className="flex items-center gap-2 font-medium text-gray-700">
                             <Clock size={13} className="text-gray-400" />
-                            {formatDisplayTime(depTime)}
-                            <ChevronRight size={12} className="text-gray-300" />
-                            {formatDisplayTime(arrTime)}
+                            {formatHHMM(depTime)}
+                            <ChevronRight
+                              size={12}
+                              className="text-gray-300 rtl:rotate-180"
+                            />
+                            {formatHHMM(arrTime)}
                           </span>
                           <button
                             type="button"
@@ -497,7 +506,11 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                                 ? "text-blue-500 hover:bg-blue-50"
                                 : "text-gray-300 hover:text-red-500 hover:bg-red-50"
                             }`}
-                            title={removed ? "Restore" : "Remove"}
+                            title={
+                              removed
+                                ? t("schedules.restore")
+                                : t("schedules.remove")
+                            }
                           >
                             {removed ? (
                               <Plus size={13} />
@@ -510,15 +523,14 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
                     })}
                   </div>
                   <p className="text-xs text-gray-400 mt-2">
-                    * Dates default to today. Edit individual schedules to
-                    change dates.
+                    {t("schedules.bulkDateNote")}
                   </p>
                 </div>
               )}
 
               {generatedTrips.length === 0 && b.startTime && b.endTime && (
                 <p className="text-sm text-center text-gray-400 py-4">
-                  No trips generated — check your start/end times and interval.
+                  {t("schedules.noTripsGenerated")}
                 </p>
               )}
             </form>
@@ -532,7 +544,7 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
             onClick={onClose}
             className="flex-1 border border-gray-200 text-gray-600 px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
@@ -541,10 +553,15 @@ export default function AddScheduleModal({ onClose, onSubmit, isAdding }) {
             className="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
           >
             {isAdding
-              ? "Saving..."
+              ? t("common.saving")
               : tab === "bulk"
-                ? `Create ${activeTrips.length} Schedule${activeTrips.length !== 1 ? "s" : ""}`
-                : "Add Schedule"}
+                ? t(
+                    activeTrips.length !== 1
+                      ? "schedules.createCountSchedules"
+                      : "schedules.createCountSchedule",
+                    { count: activeTrips.length },
+                  )
+                : t("schedules.addSchedule")}
           </button>
         </div>
       </div>

@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+html[lang="ar"],
+html[dir="rtl"] {
+  font-family: "Cairo", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}

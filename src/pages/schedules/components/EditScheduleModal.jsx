@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSupabaseQuery } from "../../../hooks/useSupabaseQuery";
+import { useLanguage } from "../../../hooks/useLanguage";
 
 export default function EditScheduleModal({
   scheduleData,
@@ -7,6 +8,7 @@ export default function EditScheduleModal({
   onSubmit,
   isUpdating,
 }) {
+  const { t, routeArrow, getScheduleStatusLabel } = useLanguage();
   const [routeId, setRouteId] = useState("");
   const [busId, setBusId] = useState("");
   const [departureTime, setDepartureTime] = useState("");
@@ -55,11 +57,13 @@ export default function EditScheduleModal({
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl max-h-[90vh] overflow-y-auto">
-        <h3 className="text-lg font-bold text-gray-800 mb-4">Edit Schedule</h3>
+        <h3 className="text-lg font-bold text-gray-800 mb-4">
+          {t("schedules.editModalTitle")}
+        </h3>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Route
+              {t("schedules.route")}
             </label>
             <select
               value={routeId}
@@ -67,17 +71,17 @@ export default function EditScheduleModal({
               className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-400"
               required
             >
-              <option value="">Select a route</option>
+              <option value="">{t("schedules.selectRoute")}</option>
               {routes.map((route) => (
                 <option key={route.id} value={route.id}>
-                  {route.from_city} → {route.to_city}
+                  {route.from_city} {routeArrow} {route.to_city}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Bus
+              {t("schedules.bus")}
             </label>
             <select
               value={busId}
@@ -85,10 +89,13 @@ export default function EditScheduleModal({
               className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-400"
               required
             >
-              <option value="">Select a bus</option>
+              <option value="">{t("schedules.selectBus")}</option>
               {buses.map((bus) => (
                 <option key={bus.id} value={bus.id}>
-                  {bus.name} ({bus.total_seats} seats)
+                  {t("schedules.busSeatsOption", {
+                    name: bus.name,
+                    seats: bus.total_seats,
+                  })}
                 </option>
               ))}
             </select>
@@ -96,7 +103,7 @@ export default function EditScheduleModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Departure
+                {t("schedules.departure")}
               </label>
               <input
                 type="datetime-local"
@@ -108,7 +115,7 @@ export default function EditScheduleModal({
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Arrival
+                {t("schedules.arrival")}
               </label>
               <input
                 type="datetime-local"
@@ -122,7 +129,7 @@ export default function EditScheduleModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Price (EGP)
+                {t("schedules.priceEgp")}
               </label>
               <input
                 type="number"
@@ -136,7 +143,7 @@ export default function EditScheduleModal({
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Available Seats
+                {t("schedules.availableSeats")}
               </label>
               <input
                 type="number"
@@ -150,17 +157,26 @@ export default function EditScheduleModal({
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Status
+              {t("schedules.status")}
             </label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-blue-400"
             >
-              <option value="scheduled">Scheduled</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="departed">Departed</option>
-              <option value="completed">Completed</option>
+              <option value="active">{getScheduleStatusLabel("active")}</option>
+              <option value="scheduled">
+                {getScheduleStatusLabel("scheduled")}
+              </option>
+              <option value="cancelled">
+                {getScheduleStatusLabel("cancelled")}
+              </option>
+              <option value="departed">
+                {getScheduleStatusLabel("departed")}
+              </option>
+              <option value="completed">
+                {getScheduleStatusLabel("completed")}
+              </option>
             </select>
           </div>
           <div className="flex gap-3 mt-5">
@@ -169,14 +185,14 @@ export default function EditScheduleModal({
               onClick={onClose}
               className="flex-1 border border-gray-200 text-gray-600 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-50 transition"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={isUpdating}
               className="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
             >
-              {isUpdating ? "Saving..." : "Save Changes"}
+              {isUpdating ? t("common.saving") : t("common.saveChanges")}
             </button>
           </div>
         </form>
